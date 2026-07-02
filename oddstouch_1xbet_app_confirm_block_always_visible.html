@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OddsTouch · 1xBet App</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#c3ccd4; display:flex; flex-direction:column; align-items:center; padding:16px 0 40px; font-family:-apple-system,'Roboto','Segoe UI',Arial,sans-serif; min-height:100vh; }
+.lang-bar { display:flex; gap:8px; margin-bottom:12px; }
+.lang-btn { border:1px solid #9fb0bf; background:#fff; color:#314b66; border-radius:12px; padding:7px 18px; font-weight:800; cursor:pointer; font-size:13px; }
+.lang-btn.active { background:#1a6cb5; color:#fff; border-color:#1a6cb5; }
+
+.phone { width:390px; max-width:98vw; background:#e9edf1; overflow:hidden; box-shadow:0 12px 40px rgba(12,42,78,.28); position:relative; }
+
+/* status bar */
+.statusbar { height:30px; background:#0e2c3c; display:flex; align-items:center; justify-content:space-between; padding:0 14px; color:#fff; font-size:12px; font-weight:600; }
+.statusbar .right { display:flex; gap:6px; align-items:center; font-size:11px; }
+.batt { border:1px solid #fff; border-radius:3px; padding:0 3px; font-size:9px; }
+
+/* dark stadium header */
+.shead { background:linear-gradient(180deg,#13384b 0%,#16485a 40%,#1d6b4a 75%,#1a7a44 100%); color:#fff; position:relative; padding-bottom:6px; }
+.shead::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 90%,rgba(60,160,90,.35),transparent 60%); pointer-events:none; }
+.shead-top { display:flex; align-items:center; justify-content:space-between; padding:12px 14px 6px; position:relative; z-index:1; }
+.shead-title { font-size:15px; font-weight:700; }
+.shead-icons { display:flex; gap:16px; align-items:center; }
+.shead-icons svg { width:19px; height:19px; fill:#fff; }
+.shead-sub { text-align:center; font-size:11px; color:#cdd9df; padding:2px 0 12px; position:relative; z-index:1; }
+.teams-row { display:flex; align-items:center; justify-content:center; gap:20px; position:relative; z-index:1; padding:0 14px; }
+.team { display:flex; flex-direction:column; align-items:center; gap:7px; width:96px; }
+.flag { width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.3); position:relative; overflow:hidden; }
+.flag.ch { background:#d52b1e; }
+.flag.ch::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:28px; height:9px; background:#fff; border-radius:1px; }
+.flag.ch::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:9px; height:28px; background:#fff; border-radius:1px; }
+.flag.ca { background:linear-gradient(90deg,#d52b1e 0 24%,#fff 24% 76%,#d52b1e 76% 100%); }
+.flag.ca .leaf { font-size:24px; line-height:1; position:relative; z-index:1; }
+.flag .star { position:absolute; bottom:-3px; left:-3px; width:20px; height:20px; background:#1d4a63; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; color:#7fa8c2; z-index:2; }
+.team-name { font-size:13px; font-weight:700; }
+.vs-mid { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.vs { font-size:21px; font-weight:800; }
+.starts { font-size:10px; color:#bcccd6; }
+.timer { font-size:14px; font-weight:800; letter-spacing:1px; }
+.match-date { text-align:center; font-size:12px; color:#cdd9df; padding:12px 0 4px; position:relative; z-index:1; }
+.dots { display:flex; gap:4px; justify-content:center; padding-bottom:8px; position:relative; z-index:1; }
+.dots i { width:14px; height:3px; border-radius:2px; background:rgba(255,255,255,.3); }
+.dots i.on { background:rgba(255,255,255,.85); }
+
+/* category tabs */
+.cats { background:#12333f; display:flex; gap:5px; overflow-x:auto; padding:10px 6px 10px 8px; scrollbar-width:none; }
+.cats::-webkit-scrollbar { display:none; }
+.cat { flex:0 0 auto; border:none; border-radius:12px; padding:10px 13px; font-size:13px; color:#c8d4dc; white-space:nowrap; cursor:pointer; display:flex; align-items:center; gap:6px; font-weight:700; }
+.cat:not(.act) { background:#283b49; color:#d0d9e0; }
+.cat.act { background:#3d6ea8; color:#fff; }
+.cat-ic { width:17px; height:17px; flex-shrink:0; }
+#c-ot { gap:3px !important; padding-left:12px; padding-right:12px; }
+#c-ot .cat-ic { width:14px; height:14px; }
+#c-ot-txt { letter-spacing:0; }
+
+
+/* sub tabs */
+.subtabs { background:#0f2c39; display:flex; align-items:center; gap:18px; padding:0 14px; height:46px; overflow-x:auto; scrollbar-width:none; }
+.subtabs::-webkit-scrollbar { display:none; }
+.subtabs .ic { color:#8aa0ad; font-size:16px; }
+.subtab { font-size:13px; color:#7c95a3; white-space:nowrap; height:46px; display:flex; align-items:center; cursor:pointer; }
+.subtab.act { color:#fff; font-weight:700; border-bottom:3px solid #3fb84e; }
+
+/* market sections */
+.scroll { background:#e9edf1; }
+.msec { background:#fff; margin-bottom:8px; }
+.mhead { display:flex; align-items:center; gap:8px; padding:14px 14px 10px; }
+.obicon { display:flex; gap:2px; align-items:flex-end; }
+.obicon i { width:4px; border-radius:1px; }
+.obicon i:nth-child(1){ height:9px; background:#3fb84e; }
+.obicon i:nth-child(2){ height:14px; background:#2a8fd4; }
+.mtitle { font-size:16px; font-weight:700; color:#1a2733; }
+.mhead-r { margin-left:auto; display:flex; align-items:center; gap:14px; color:#9aa8b4; }
+.mhead-r .info { color:#2a8fd4; border:1.5px solid #2a8fd4; border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center; font-size:11px; font-style:italic; font-weight:700; }
+.mhead-r .pin { color:#2a8fd4; font-size:15px; }
+.pin-svg { width:26px; height:26px; }
+.mhead-r .chev { font-size:13px; }
+.cnt { font-size:13px; color:#9aa8b4; margin-left:auto; margin-right:12px; }
+
+.outs { display:flex; gap:9px; padding:0 14px 14px; }
+.oc { flex:1; background:#eef2f6; border-radius:9px; padding:11px 6px; text-align:center; cursor:pointer; border:2px solid transparent; position:relative; overflow:hidden; }
+.oc.sel { border-color:#2a8fd4; background:#e8f3fc; }
+.oc.sel::before { content:'✓'; position:absolute; top:0; left:0; width:18px; height:18px; background:#2a8fd4; border-radius:7px 0 8px 0; display:flex; align-items:center; justify-content:center; font-size:11px; color:#fff; font-weight:900; }
+.oc .l { font-size:12px; color:#6b7a89; margin-bottom:5px; }
+.oc .v { font-size:15px; font-weight:800; color:#1a2733; }
+.oc.sel .v { color:#1a6cb5; }
+
+/* collapsed market row */
+.mrow { background:#fff; display:flex; align-items:center; gap:8px; padding:15px 14px; margin-bottom:8px; cursor:pointer; }
+
+/* ODDSTOUCH contour */
+.ot-sec { background:#fff; margin-bottom:8px; }
+.ot-body { padding:0 14px 14px; }
+.presets { display:flex; align-items:stretch; gap:9px; margin-bottom:10px; }
+.preset { flex:1; background:#eef2f6; border:2px solid transparent; border-radius:9px; height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; position:relative; }
+.preset.sel { border-color:transparent; background:#eef2f6; }
+.p-check { display:none; }
+.p-val { font-size:16px; font-weight:800; margin-bottom:3px; }
+.p-val.red { color:#e0392b; } .p-val.grn { color:#2fa84a; }
+.p-coef { font-size:12px; font-weight:600; color:#1a6cb5; }
+.cur-mid { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 10px; flex-shrink:0; height:58px; }
+.cur-lbl { font-size:9px; color:#9aa8b4; margin-bottom:4px; letter-spacing:.8px; font-weight:800; }
+.cur-num { font-size:16px; font-weight:800; color:#f0962a; }
+.hint { text-align:center; font-size:12px; margin-bottom:12px; line-height:1.4; color:#8595a3; }
+.hint.down { color:#c93b2e; } .hint.up { color:#2a9446; }
+.sl-labels { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; font-weight:700; margin-bottom:6px; }
+.sl-min { color:#e0392b; } .sl-max { color:#2fa84a; }
+.sl-cur { color:#aab6c0; font-weight:600; font-size:11px; }
+.sl-wrap { position:relative; height:30px; margin-bottom:4px; }
+.sl-track { position:absolute; top:12px; left:0; right:0; height:6px; border-radius:3px; overflow:hidden; display:flex; }
+.sl-tl { flex:1; background:linear-gradient(to right,#e0392b,#f0962a); }
+.sl-tr { flex:1; background:linear-gradient(to right,#f0962a,#2fa84a); }
+.sl-thumb { position:absolute; top:5px; width:21px; height:21px; background:#f0962a; border:3px solid #fff; border-radius:50%; transform:translateX(-50%); pointer-events:none; box-shadow:0 1px 5px rgba(0,0,0,0.3); }
+.sl-input { position:absolute; top:0; left:0; width:100%; height:30px; opacity:0; cursor:pointer; margin:0; }
+.touch-lbl { text-align:center; font-size:14px; font-weight:700; color:#1a6cb5; margin-top:6px; }
+.confirm-blk { display:block; background:#f6f9fc; border:1px solid #dce6ef; border-radius:9px; padding:12px; margin-top:11px; }
+.conf-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.conf-lbl { font-size:13px; color:#6b7a89; }
+.conf-coef { font-size:16px; font-weight:800; color:#1a6cb5; }
+.conf-btn { width:100%; padding:13px; background:#2a8fd4; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; }
+.confirm-blk.disabled { opacity:.58; }
+.confirm-blk.disabled .conf-coef { color:#9aa8b4; }
+.confirm-blk.disabled .conf-btn { background:#b7c5d1; cursor:default; pointer-events:none; }
+
+/* QUICK BET SLIP overlay (image 2) */
+.slip-overlay { display:none; position:absolute; inset:0; background:rgba(8,24,33,.3); z-index:30; }
+.slip-overlay.show { display:block; }
+.slip-sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:16px 16px 0 0; overflow:hidden; }
+.slip-darkcard { background:linear-gradient(180deg,#16384a,#13303f); padding:14px; color:#fff; }
+.slip-grab { width:36px; height:4px; border-radius:2px; background:rgba(255,255,255,.3); margin:0 auto 12px; }
+.slip-date-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.slip-date { font-size:12px; color:#bcccd6; display:flex; align-items:center; gap:7px; }
+.slip-add { font-size:12px; color:#cfe0ea; display:flex; align-items:center; gap:6px; }
+.slip-teams { display:flex; align-items:center; justify-content:center; gap:12px; font-size:15px; font-weight:700; margin-bottom:14px; }
+.slip-teams .f { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
+.mf-ch { background:#d52b1e; }
+.mf-ch::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:14px; height:4.5px; background:#fff; }
+.mf-ch::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:4.5px; height:14px; background:#fff; }
+.mf-ca { background:linear-gradient(90deg,#d52b1e 0 24%,#fff 24% 76%,#d52b1e 76% 100%); }
+.mf-ca .ml { font-size:12px; line-height:1; }
+.slip-pick { background:rgba(255,255,255,.08); border-radius:9px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+.slip-pick-l { font-size:14px; font-weight:700; }
+.slip-pick-l small { display:block; font-size:11px; color:#9fb3bf; font-weight:400; margin-top:2px; }
+.slip-pick-r { font-size:18px; font-weight:800; display:flex; align-items:center; gap:7px; }
+.slip-odds-change { background:rgba(255,255,255,.08); border-radius:9px; padding:11px 14px; display:flex; align-items:center; justify-content:space-between; font-size:13px; }
+.slip-odds-change small { display:block; color:#9fb3bf; font-size:11px; }
+.slip-white { padding:14px; }
+.slip-tabs { display:flex; background:#eef2f6; border-radius:9px; padding:4px; margin-bottom:14px; }
+.slip-tab { flex:1; text-align:center; padding:9px; font-size:13px; font-weight:700; color:#7c8b99; border-radius:7px; cursor:pointer; }
+.slip-tab.act { background:#2a8fd4; color:#fff; }
+.slip-bal-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.slip-bal { display:flex; align-items:center; gap:9px; font-size:15px; font-weight:700; color:#1a2733; }
+.slip-bal .plus { width:26px; height:26px; border-radius:50%; background:#3fb84e; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.slip-adv { font-size:13px; color:#1a6cb5; display:flex; align-items:center; gap:6px; }
+.slip-stake { display:flex; align-items:center; background:#eef2f6; border-radius:10px; padding:6px; margin-bottom:8px; }
+.slip-stake .sb { width:42px; height:42px; border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; color:#5b6b78; cursor:pointer; }
+.slip-stake .amt { flex:1; text-align:center; }
+.slip-stake .amt .n { font-size:20px; font-weight:800; color:#1a2733; }
+.slip-stake .amt .r { font-size:11px; color:#9aa8b4; }
+.slip-win { text-align:center; font-size:13px; color:#6b7a89; margin-bottom:14px; }
+.slip-win b { color:#2fa84a; font-weight:800; }
+.slip-bet-btn { width:100%; padding:16px; background:#3fb84e; color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:800; cursor:pointer; margin-bottom:12px; }
+.slip-quick { display:flex; gap:9px; }
+.slip-quick .q { flex:1; background:#e7f1fb; color:#1a6cb5; border-radius:9px; padding:13px; text-align:center; font-size:14px; font-weight:700; cursor:pointer; }
+.slip-foot { text-align:center; font-size:11px; color:#9aa8b4; margin-top:12px; }
+
+/* bottom nav */
+.bnav { background:#fff; display:flex; justify-content:space-around; align-items:flex-end; padding:8px 0 10px; border-top:1px solid #dde4ea; position:relative; }
+.bni { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#4c95d5; font-weight:700; }
+.bni.act { color:#4c95d5; }
+.bni .ic { width:23px; height:23px; display:block; color:#4c95d5; }
+.bni .ic svg { width:23px; height:23px; fill:currentColor; display:block; }
+.bni.center { margin-top:-22px; width:76px; min-width:76px; align-items:center; text-align:center; }
+.bni.center #n-slip { display:block; width:100%; text-align:center; white-space:nowrap; }
+.bni .circle { width:50px; height:50px; border-radius:50%; background:#4c95d5; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(76,149,213,.45); }
+.bni .circle svg { width:25px; height:25px; fill:#fff; }
+.bni.center .circle svg { transform:rotate(45deg); transform-origin:50% 50%; }
+
+
+/* REFERENCE-LIKE QUICK BET SLIP: scaled bottom sheet, not full screen */
+.slip-overlay { display:none; position:absolute; inset:0; background:rgba(0,0,0,.48); z-index:30; }
+.slip-overlay.show { display:block; }
+.slip-sheet { position:absolute; left:0; right:0; bottom:0; height:66%; max-height:560px; min-height:520px; background:transparent; border-radius:0; overflow:visible; display:flex; flex-direction:column; }
+.slip-darkcard { background:linear-gradient(145deg,rgba(10,48,62,.98),rgba(22,68,82,.94)); padding:10px 14px 12px; color:#fff; border-radius:20px 20px 0 0; min-height:206px; position:relative; overflow:hidden; }
+.slip-darkcard::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 70% 25%,rgba(255,255,255,.16),transparent 48%), radial-gradient(ellipse at 52% 110%,rgba(85,150,170,.22),transparent 60%); pointer-events:none; }
+.slip-darkcard > * { position:relative; z-index:1; }
+.slip-grab { width:36px; height:4px; border-radius:4px; background:rgba(255,255,255,.45); margin:0 auto 10px; }
+.slip-date-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.slip-date { font-size:12px; color:#d8e9f0; display:flex; align-items:center; gap:7px; font-weight:600; }
+.live-pill { background:#ff3448; color:#fff; font-size:11px; line-height:1; font-weight:900; border-radius:7px; padding:7px 8px; letter-spacing:.2px; }
+.slip-add { font-size:12px; color:#fff; background:rgba(255,255,255,.13); border-radius:11px; padding:8px 10px; display:flex; align-items:center; gap:6px; font-weight:800; }
+.slip-add .add-ic { width:20px; height:20px; border-radius:50%; background:#eef7fb; color:#3d6f82; display:inline-flex; align-items:center; justify-content:center; font-size:15px; line-height:1; }
+.slip-teams { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; font-size:14px; font-weight:800; margin-bottom:11px; }
+.slip-teams .side { display:flex; align-items:center; gap:8px; min-width:0; }
+.slip-teams .side.r { justify-content:flex-end; text-align:right; }
+.slip-teams .vs-word { font-size:22px; font-weight:900; letter-spacing:.5px; }
+.slip-teams .f { width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; position:relative; flex:0 0 auto; box-shadow:0 1px 5px rgba(0,0,0,.28); }
+.slip-pick { background:rgba(255,255,255,.11); border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.slip-pick-l { font-size:14px; font-weight:900; line-height:1.1; }
+.slip-pick-l small { display:block; font-size:11px; color:#c7d8df; font-weight:600; margin-top:2px; }
+.slip-pick-r { font-size:20px; font-weight:900; display:flex; align-items:center; gap:6px; }
+.slip-plus-ic { width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.9); color:#446b7a; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; }
+.slip-odds-change { background:rgba(255,255,255,.11); border-radius:12px; padding:9px 12px; display:flex; align-items:center; justify-content:space-between; font-size:12px; }
+.slip-odds-change small { display:block; color:#fff; font-size:14px; font-weight:800; margin-top:1px; }
+.slip-gear { width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); font-size:20px; }
+.slip-white { background:#fff; margin-top:-1px; padding:12px 14px 12px; border-radius:20px 20px 0 0; flex:1; overflow:hidden; }
+.slip-tabs { display:flex; background:#dff0fb; border-radius:12px; padding:4px; margin-bottom:10px; }
+.slip-tab { flex:1; text-align:center; padding:8px 4px; font-size:12px; font-weight:800; color:#6d8fa0; border-radius:9px; cursor:pointer; }
+.slip-tab.act { background:#4c95d5; color:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.slip-bal-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.slip-bal { display:flex; align-items:center; gap:9px; font-size:15px; font-weight:900; color:#12344a; }
+.slip-bal .plus { width:28px; height:28px; border-radius:50%; background:#43bd66; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; }
+.slip-adv { font-size:13px; color:#12344a; display:flex; align-items:center; gap:5px; font-weight:800; }
+.slip-stake { display:flex; align-items:center; background:#eaf0f7; border-radius:15px; padding:6px 10px; margin-bottom:7px; }
+.slip-stake .sb { width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; color:#4c95d5; cursor:pointer; font-weight:400; }
+.slip-stake .amt { flex:1; text-align:center; }
+.slip-stake .amt .n { font-size:18px; font-weight:900; color:#12344a; }
+.slip-stake .amt .r { font-size:10px; color:#91a2b0; font-weight:700; }
+.slip-win { text-align:center; font-size:12px; color:#6f8792; margin-bottom:8px; }
+.slip-win b { color:#33ac54; font-weight:900; }
+.slip-bet-btn { width:100%; padding:13px; background:#49b966; color:#fff; border:none; border-radius:11px; font-size:17px; font-weight:900; cursor:pointer; margin-bottom:10px; }
+.slip-quick { display:flex; gap:6px; margin-bottom:6px; }
+.slip-quick .q { flex:1; background:#4c95d5; color:#fff; border-radius:10px; padding:10px 4px; text-align:center; font-size:14px; font-weight:900; cursor:pointer; }
+.slip-foot { text-align:center; font-size:10px; color:#7f98a4; margin-top:4px; }
+
+
+
+/* BET HISTORY STATES */
+.bni { cursor:pointer; color:#6f8792; }
+.bni.hist-enabled { opacity:1; pointer-events:auto; }
+.bni.hist-disabled { opacity:.45; pointer-events:none; }
+.bni.hist-active { color:#4c95d5; }
+.history-screen { display:none; background:#f1f4f7; padding:8px 8px 14px; min-height:360px; }
+.history-screen.show { display:block; }
+.hist-page-top { display:flex; align-items:center; justify-content:space-between; padding:6px 6px 10px; }
+.hist-page-title { font-size:18px; font-weight:900; color:#53748c; letter-spacing:.2px; }
+.hist-page-title .caret { font-size:14px; vertical-align:1px; }
+.hist-page-menu { width:28px; height:28px; color:#5d89ad; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; }
+.hist-balance-wrap { text-align:center; margin-bottom:10px; }
+.hist-balance-lbl { color:#7e95a5; font-size:11px; font-weight:700; margin-bottom:3px; }
+.hist-balance-val { color:#08386b; font-size:26px; font-weight:900; }
+.hist-balance-val .caret { font-size:14px; color:#6f8792; }
+.hist-actions { display:flex; gap:10px; margin-bottom:12px; }
+.hist-action { flex:1; background:#e9edf3; border-radius:14px; padding:13px 6px 10px; text-align:center; color:#4e7fa8; font-size:11px; font-weight:800; }
+.hist-action.green { background:#dff0e3; color:#49a35f; }
+.hist-action .ico { display:block; font-size:22px; line-height:1; margin-bottom:6px; }
+.hist-stat { background:#fff; border-radius:18px; padding:14px 16px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; color:#6f8792; box-shadow:0 1px 0 rgba(0,0,0,.03); }
+.hist-stat b { color:#12344a; }
+.hist-stat .arr { color:#79a8ca; font-size:24px; line-height:1; }
+.hist-card { background:#fff; border-radius:18px; margin-bottom:12px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.04); border:1px solid #e6edf3; }
+.hist-top { display:flex; align-items:flex-start; justify-content:space-between; padding:12px 14px 10px; }
+.hist-top-left { display:flex; gap:10px; align-items:flex-start; }
+.hist-ball { width:28px; height:28px; border-radius:50%; background:#f0f4f8; color:#6e8ca5; display:flex; align-items:center; justify-content:center; font-size:18px; flex:none; }
+.hist-head-copy { line-height:1.15; }
+.hist-num { font-size:11px; color:#7c93a3; font-weight:700; margin-bottom:3px; }
+.hist-kind { display:flex; align-items:center; gap:6px; font-size:14px; color:#12344a; font-weight:900; }
+.hist-live { font-size:10px; color:#fff; background:#f64d44; padding:2px 6px; border-radius:6px; font-weight:900; }
+.hist-menu { color:#5d89ad; font-size:24px; line-height:1; font-weight:900; }
+.hist-body { border-top:1px solid #edf2f6; padding:12px 14px 14px; }
+.hist-row { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin:3px 0; }
+.hist-row .k { color:#7c93a3; font-size:13px; }
+.hist-row .v { color:#12344a; font-size:13px; font-weight:900; text-align:right; }
+.hist-row .v.win { color:#46b56a; }
+.hist-row .v.lost { color:#d44b44; }
+.hist-row .v.accepted { color:#4c95d5; }
+.hist-row .v.void { color:#7f8b95; }
+.hist-desc { color:#12344a; font-size:14px; font-weight:900; margin-bottom:8px; }
+.hist-desc small { display:block; color:#7c93a3; font-size:11px; font-weight:700; margin-top:2px; }
+
+
+/* BET DETAILS */
+.detail-screen { display:none; background:#eef2f6; min-height:360px; padding-bottom:94px; }
+.detail-screen.show { display:block; }
+.detail-topbar { display:flex; align-items:center; justify-content:space-between; padding:14px 14px 12px; background:#fff; border-bottom:1px solid #dde5ec; }
+.detail-back, .detail-ico { color:#6a8ea9; font-size:28px; line-height:1; cursor:pointer; font-weight:700; }
+.detail-title { font-size:18px; font-weight:900; color:#53748c; }
+.detail-top-right { display:flex; align-items:center; gap:18px; }
+.detail-wrap { padding:10px 8px 0; }
+.detail-card { background:#fff; border:1px solid #dfe7ee; border-radius:14px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.04); }
+.detail-head { padding:14px 16px 12px; }
+.detail-meta { display:flex; align-items:center; gap:6px; color:#7f96a7; font-size:11px; font-weight:700; margin-bottom:4px; }
+.detail-live { background:#f64d44; color:#fff; border-radius:6px; padding:2px 6px; font-size:10px; font-weight:900; }
+.detail-title-row { display:flex; align-items:baseline; gap:10px; color:#12344a; }
+.detail-bet-kind { font-size:18px; font-weight:900; }
+.detail-bet-num { font-size:12px; color:#50687c; font-weight:700; }
+.detail-split { border-top:1px dashed #d8e2ea; position:relative; }
+.detail-split::before, .detail-split::after { content:''; position:absolute; top:-8px; width:14px; height:14px; border-radius:50%; background:#eef2f6; border:1px solid #dfe7ee; }
+.detail-split::before { left:-8px; }
+.detail-split::after { right:-8px; }
+.detail-info { padding:14px 16px 12px; }
+.detail-row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin:8px 0; }
+.detail-row .k { color:#70899b; font-size:13px; }
+.detail-row .v { color:#12344a; font-size:13px; font-weight:900; text-align:right; }
+.detail-row .v.accepted { color:#4c95d5; }
+.detail-row .v.lost { color:#d44b44; }
+.detail-row .v.paid { color:#46b56a; }
+.detail-row .v.void { color:#8e98a2; }
+.detail-status-inline { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+.detail-status-dot { width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; color:#fff; }
+.detail-status-dot.accepted { background:#4c95d5; }
+.detail-status-dot.lost { background:#f64d44; }
+.detail-status-dot.paid { background:#46b56a; }
+.detail-status-dot.void { background:#8e98a2; }
+.detail-market { padding:14px 16px 16px; }
+.detail-league { color:#6c8798; font-size:13px; font-weight:800; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
+.detail-league .ball { color:#6c8798; font-size:18px; }
+.detail-submeta { color:#7f96a7; font-size:11px; font-weight:700; display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+.detail-score { display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:8px; }
+.detail-side { width:110px; display:flex; align-items:center; justify-content:center; gap:10px; color:#12344a; font-size:13px; font-weight:900; text-align:center; }
+.detail-side.right { flex-direction:row-reverse; }
+.detail-side .f { width:36px; height:36px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; position:relative; box-shadow:0 1px 5px rgba(0,0,0,.18); }
+.detail-vs-score { font-size:22px; font-weight:900; color:#12344a; }
+.detail-setscore { text-align:center; color:#6c8798; font-size:12px; margin-bottom:12px; }
+.detail-pick-row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
+.detail-pick-title { color:#12344a; font-size:14px; font-weight:900; }
+.detail-pick-odd { color:#12344a; font-size:14px; font-weight:900; }
+.detail-market-extra { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#6c8798; font-size:12px; }
+.detail-market-extra b { color:#12344a; }
+.detail-bottom-status { margin-top:8px; display:flex; align-items:center; justify-content:space-between; }
+.detail-bottom-status .lbl { color:#70899b; font-size:13px; }
+.detail-bottom-status .st { font-size:13px; font-weight:900; }
+.detail-bottom-status .st.accepted { color:#4c95d5; }
+.detail-bottom-status .st.lost { color:#d44b44; }
+.detail-bottom-status .st.paid { color:#46b56a; }
+.detail-bottom-status .st.void { color:#8e98a2; }
+.detail-sellbar { position:absolute; left:0; right:0; bottom:72px; background:#fff; padding:12px 14px 14px; border-top:1px solid #dde5ec; display:none; }
+.detail-sellbar.show { display:block; }
+.detail-sellbtn { width:100%; border:none; background:#4c95d5; color:#fff; font-size:15px; font-weight:900; padding:14px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+
+</style>
+
+</head>
+<body>
+
+<div class="lang-bar">
+  <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" id="btn-ru" onclick="setLang('ru')">RU</button>
+</div>
+
+<div class="phone">
+  <div class="shead">
+    <div class="shead-top">
+      <span style="width:42px"></span>
+      <div class="shead-title" id="h-title">Football. World Cup 2026</div>
+      <div class="shead-icons">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+      </div>
+    </div>
+    <div class="shead-sub" id="h-sub">Group Stage. Group B. Round 3</div>
+    <div class="teams-row">
+      <div class="team">
+        <div class="flag ch"></div>
+        <div class="team-name" id="t1">Switzerland</div>
+      </div>
+      <div class="vs-mid">
+        <div class="vs">VS</div>
+        <div class="starts" id="starts">Starts in</div>
+        <div class="timer">09 : 10 : 44</div>
+      </div>
+      <div class="team">
+        <div class="flag ca"><span class="leaf">🍁</span></div>
+        <div class="team-name" id="t2">Canada</div>
+      </div>
+    </div>
+    <div class="match-date">24.06.2026 (21:00)</div>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="cats" id="cats">
+    <div class="cat" id="c-hcap">Handicap</div>
+    <div class="cat" id="c-players">Players</div>
+    <div class="cat" id="c-goals">Goals</div>
+    <div class="cat act" id="c-ot" onclick="resetOddsTouch()"><svg class="cat-ic" viewBox="0 0 24 24" fill="none"><path d="M8 20 L8 5 M8 5 L4.8 8.2 M8 5 L11.2 8.2" stroke="#2fd06a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 4 L16 19 M16 19 L12.8 15.8 M16 19 L19.2 15.8" stroke="#ff5a4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="c-ot-txt">OddsTouch</span></div>
+    <div class="cat" id="c-intervals">Intervals</div>
+    <div class="cat" id="c-other">Other</div>
+  </div>
+
+  <div class="scroll">
+    <!-- OddsTouch market -->
+    <div class="ot-sec">
+      <div class="mhead">
+        <span class="mtitle" id="ot-title">1X2. OddsTouch</span>
+        <div class="mhead-r">
+          <svg class="pin-svg" viewBox="0 0 24 24" fill="#2a8fd4"><path d="M14.4 3.6l6 6-1.41 1.41-.71-.71-3.89 3.89.01 3.5-1.5 1.5-3.18-3.18-4.24 4.24-1.06-1.06 4.24-4.24-3.18-3.18 1.5-1.5 3.5.01 3.89-3.89-.71-.71z"/></svg>
+          <span class="chev">⌃</span>
+        </div>
+      </div>
+      <div class="outs">
+        <div class="oc sel" id="oc0" onclick="selOc(0)"><div class="l">W1</div><div class="v">2.445</div></div>
+        <div class="oc" id="oc1" onclick="selOc(1)"><div class="l">X</div><div class="v">3.155</div></div>
+        <div class="oc" id="oc2" onclick="selOc(2)"><div class="l">W2</div><div class="v">3.455</div></div>
+      </div>
+      <div class="ot-body">
+        <div class="presets">
+          <div class="preset" id="pr-down" onclick="togPreset('down')">
+            <div class="p-val red">↓ <span id="pd-val">2.01</span></div>
+            <div class="p-coef" id="pd-coef">× 1.22</div>
+          </div>
+          <div class="cur-mid">
+            <div class="cur-lbl" id="cur-lbl">NOW</div>
+            <div class="cur-num" id="cur-num">2.445</div>
+          </div>
+          <div class="preset" id="pr-up" onclick="togPreset('up')">
+            <div class="p-val grn">↑ <span id="pu-val">2.88</span></div>
+            <div class="p-coef" id="pu-coef">× 1.18</div>
+          </div>
+        </div>
+        <div class="hint" id="hint">Win if the odds touch this level at least once</div>
+        <div class="sl-labels">
+          <span class="sl-min" id="sl-min">1.01</span>
+          <span class="sl-cur" id="sl-cur">▼ 2.445</span>
+          <span class="sl-max" id="sl-max">3.93</span>
+        </div>
+        <div class="sl-wrap" id="sl-wrap">
+          <div class="sl-track"><div class="sl-tl"></div><div class="sl-tr"></div></div>
+          <div class="sl-thumb" id="thumb"></div>
+          <input type="range" class="sl-input" id="slider" min="0" max="1000" value="500" oninput="onSlider(this.value)">
+        </div>
+        <div class="touch-lbl"><span id="touch-lbl-txt">Touch level</span>: <span id="sl-val">2.445</span></div>
+        <div class="confirm-blk disabled" id="conf-blk">
+          <div class="conf-row">
+            <span class="conf-lbl" id="coef-lbl">OddsTouch odds</span>
+            <span class="conf-coef" id="conf-coef">—</span>
+          </div>
+          <button class="conf-btn" id="conf-btn" onclick="confirmLevel()" disabled>Confirm level <span id="conf-val">2.445</span> →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  
+  <div class="history-screen" id="history-screen">
+    <div class="hist-page-top">
+      <div class="hist-page-title" id="hist-title">Bet history <span class="caret">⌄</span></div>
+      <div class="hist-page-menu">▤</div>
+    </div>
+    <div class="hist-balance-wrap">
+      <div class="hist-balance-lbl" id="hist-balance-lbl">Main account</div>
+      <div class="hist-balance-val">6 222.82 ₽ <span class="caret">⌄</span></div>
+    </div>
+    <div class="hist-actions">
+      <div class="hist-action green"><span class="ico">⊕</span><span id="hist-act-dep">Deposit</span></div>
+      <div class="hist-action"><span class="ico">🏷</span><span id="hist-act-sale">Sale</span></div>
+      <div class="hist-action"><span class="ico">⏷</span><span id="hist-act-fil">Filters</span></div>
+    </div>
+    <div class="hist-stat">
+      <div><div id="hist-stat-title">Statistics for the period</div><b id="hist-stat-copy">Bets: 4 · 600 ₽</b></div>
+      <div class="arr">›</div>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+
+  <div class="detail-screen" id="detail-screen">
+    <div class="detail-topbar">
+      <div class="detail-back" onclick="showHistory()">←</div>
+      <div class="detail-title" id="detail-title">Bet details</div>
+      <div class="detail-top-right">
+        <div class="detail-ico">◌</div>
+        <div class="detail-ico">⋮</div>
+      </div>
+    </div>
+    <div class="detail-wrap" id="detail-wrap"></div>
+    <div class="detail-sellbar" id="detail-sellbar"><button class="detail-sellbtn" id="detail-sellbtn">SELL FOR 141 ₽</button></div>
+  </div>
+
+
+  <div class="bnav">
+    <div class="bni" id="nav-pop" onclick="showMain()"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12.3 2.2c.4 2.7-.8 4.7-2.2 6.4-1.4 1.7-2.8 3.3-2.8 5.8 0 1.8 1 3.4 2.6 4.1-.3-1.1-.1-2.3.5-3.4.5-.9 1.3-1.7 2.1-2.5.4 1.3 1.3 2.1 2.1 3 .8.9 1.2 1.8.9 3.1 1.6-.8 2.7-2.5 2.7-4.6 0-2.5-1.4-4.5-3-6.2-1.3-1.4-2.6-2.8-2.9-5.7Z"/></svg></span><span id="n-pop">Popular</span></div>
+    <div class="bni" id="nav-fav" onclick="showMain()"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.7l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5-4.7-4.6 6.5-.9L12 2.7Z"/></svg></span><span id="n-fav">Favorites</span></div>
+    <div class="bni center" id="nav-slip" onclick="showMain()"><div class="circle"><svg viewBox="0 0 24 24"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v1.2a2.2 2.2 0 0 0 0 4.6v5.2A2.5 2.5 0 0 1 16.5 20h-9A2.5 2.5 0 0 1 5 17.5v-5.2a2.2 2.2 0 0 0 0-4.6V6.5Z"/></svg></div><span id="n-slip" style="margin-top:2px;color:#4c95d5">Bet slip</span></div>
+    <div class="bni hist-disabled" id="nav-history" onclick="showHistory()"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4Zm1.1 9.4 3.3 1.9-1.1 1.8-4.4-2.6V7h2.2v5.2Z"/></svg></span><span id="n-hist">History</span></div>
+    <div class="bni" id="nav-menu" onclick="showMain()"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z"/></svg></span><span id="n-menu">Menu</span></div>
+  </div>
+
+  <!-- QUICK BET SLIP -->
+  <div class="slip-overlay" id="slip-overlay" onclick="closeSlipBg(event)">
+    <div class="slip-sheet">
+      <div class="slip-darkcard">
+        <div class="slip-grab" onclick="hideSlip()" style="cursor:pointer"></div>
+        <div class="slip-date-row">
+          <span class="slip-date"><span class="live-pill">• LIVE</span> ⚽ 24.06.2026, 21:00</span>
+          <span class="slip-add" id="slip-add"><span class="add-ic">✚</span> Add to bet slip</span>
+        </div>
+        <div class="slip-teams">
+          <div class="side"><span id="slip-team-left">Switzerland</span><span class="f mf-ch"></span></div>
+          <span class="vs-word">VS</span>
+          <div class="side r"><span class="f mf-ca"><span class="ml">🍁</span></span><span id="slip-team-right">Canada</span></div>
+        </div>
+        <div class="slip-pick">
+          <div class="slip-pick-l" id="slip-pick-l">1X2. OddsTouch: W1 ↑ 2.88<small id="slip-pick-sub">Regular time</small></div>
+          <div class="slip-pick-r"><span id="slip-pick-coef">1.18</span> <span class="slip-plus-ic">✚</span></div>
+        </div>
+        <div class="slip-odds-change">
+          <span id="slip-oc-lbl">When odds change:<small id="slip-oc-sub">Ask me to confirm</small></span>
+          <span class="slip-gear">⚙</span>
+        </div>
+      </div>
+      <div class="slip-white">
+        <div class="slip-tabs">
+          <div class="slip-tab act" id="slip-t-bet">Bet</div>
+          <div class="slip-tab" id="slip-t-promo">Promo code</div>
+          <div class="slip-tab" id="slip-t-base">Baseline odds</div>
+        </div>
+        <div class="slip-bal-row">
+          <div class="slip-bal"><span class="plus">＋</span> <span>6755.47 ₽</span> <span style="color:#9aa8b4">⌄</span></div>
+          <div class="slip-adv" id="slip-adv">Advancebet ↻</div>
+        </div>
+        <div class="slip-stake">
+          <div class="sb" onclick="chgStake(-50)">−</div>
+          <div class="amt"><div class="n"><span id="stake">150</span> ₽</div><div class="r">10 ₽ – ∞</div></div>
+          <div class="sb" onclick="chgStake(50)">＋</div>
+        </div>
+        <div class="slip-win"><span id="slip-win-lbl">Potential winnings:</span> <b id="pot-val">177 ₽</b></div>
+        <button class="slip-bet-btn" id="slip-bet-btn" onclick="placeBet()">Bet</button>
+        <div class="slip-quick">
+          <div class="q" onclick="setStake(10)">10 ₽</div>
+          <div class="q" onclick="setStake(300)">300 ₽</div>
+          <div class="q" onclick="setStake(750)">750 ₽</div>
+        </div>
+        <div class="slip-foot" id="slip-foot">Place a bet instantly by clicking on a value</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var L = {
+  en:{ hTitle:'Football. World Cup 2026', hSub:'Group Stage. Group B. Round 3', t1:'Switzerland', t2:'Canada', starts:'Starts in',
+    cats:['Handicap','Players','Goals','OddsTouch','Intervals','Other'],
+    sub:['Regular time','1st half','2nd half','Corners'], otTitle:'1X2. OddsTouch', curLbl:'NOW',
+    ocl:['W1','X','W2'],
+    hintDefault:'Win if the odds touch this level at least once',
+    hintDown:'Win if the odds reach this level or lower at least once',
+    hintUp:'Win if the odds reach this level or higher at least once',
+    touchLbl:'Touch level', coefLbl:'OddsTouch odds', confirmBtn:'Confirm level',
+    slipAdd:'＋ Add to bet slip', slipSub:'Regular time', ocLbl:'When odds change:', ocSub:'Ask me to confirm',
+    tBet:'Bet', tPromo:'Promo code', tBase:'Baseline odds', adv:'Advancebet ↻',
+    winLbl:'Potential winnings:', betBtn:'Bet', foot:'Place a bet instantly by clicking on a value',
+    nav:['Popular','Favorites','Bet slip','History','Menu'], cur:'₽', histTitle:'Bet history', stake:'Stake', win:'Winnings', refund:'Refund', mainAcc:'Main account', dep:'Deposit', sale:'Sale', filters:'Filters', statsTitle:'Statistics for the period', single:'Single', pwin:'Potential winnings'
+  },
+  ru:{ hTitle:'Футбол. ЧМ 2026', hSub:'Групповой этап. Группа B. Тур 3', t1:'Швейцария', t2:'Канада', starts:'Начало через',
+    cats:['Фора','Игроки','Голы','OddsTouch','Интервалы','Другое'],
+    sub:['Осн. время','1-й тайм','2-й тайм','Угловые'], otTitle:'1X2. OddsTouch', curLbl:'СЕЙЧАС',
+    ocl:['П1','Ничья','П2'],
+    hintDefault:'Выигрыш, если коэффициент коснётся уровня хотя бы раз',
+    hintDown:'Выигрыш, если коэффициент станет таким или ниже хотя бы раз',
+    hintUp:'Выигрыш, если коэффициент станет таким или выше хотя бы раз',
+    touchLbl:'Уровень касания', coefLbl:'Коэффициент OddsTouch', confirmBtn:'Подтвердить уровень',
+    slipAdd:'＋ В купон', slipSub:'Осн. время', ocLbl:'При изменении кэфа:', ocSub:'Спросить подтверждение',
+    tBet:'Ставка', tPromo:'Промокод', tBase:'Baseline odds', adv:'Авансбет ↻',
+    winLbl:'Возможный выигрыш:', betBtn:'Сделать ставку', foot:'Ставка моментально по клику на значение',
+    nav:['Популярное','Избранное','Купон','История','Меню'], cur:'₽', histTitle:'История ставок', stake:'Ставка', win:'Выигрыш', refund:'Возврат', mainAcc:'Основной счёт', dep:'Депозит', sale:'Продажа', filters:'Фильтры', statsTitle:'Статистика за период', single:'Одинар', pwin:'Потенциальный выигрыш'
+  }
+};
+
+var lang='en', OC=[{o:2.445},{o:3.155},{o:3.455}];
+var cur=0, ap=null, coef=null, sv=2.445;
+
+function c30(o){return(o-1)*0.30;}
+function dvP(o){return parseFloat(Math.max(1.01,o-c30(o)).toFixed(2));}
+function uvP(o){return parseFloat((o+c30(o)).toFixed(2));}
+function sMin(){return 1.01;}
+function sMax(b){var pi=1/b,po=1-pi;return parseFloat((b*0.95*(1/po)).toFixed(2));}
+function cf(v,b){if(Math.abs(v-b)<0.001)return 1;return parseFloat((v<b?b/v:v/b).toFixed(2));}
+function pct(v,b){return(v-sMin())/(sMax(b)-sMin());}
+function vp(p,b){return parseFloat((sMin()+(sMax(b)-sMin())*p).toFixed(2));}
+function pos(f){var w=document.getElementById('sl-wrap').offsetWidth||340;document.getElementById('thumb').style.left=Math.round(f*w)+'px';}
+function getStake(){return parseFloat(document.getElementById('stake').textContent)||0;}
+function recalc(){if(!coef)return;var s=getStake();document.getElementById('pot-val').textContent=(s*coef).toFixed(2)+' '+L[lang].cur;}
+function chgStake(d){var el=document.getElementById('stake');el.textContent=Math.max(10,(parseFloat(el.textContent)||0)+d);recalc();}
+function setStake(v){document.getElementById('stake').textContent=v;recalc();}
+function hint(v,b){var t=L[lang],h=document.getElementById('hint'),d=Math.abs(v-b);h.className='hint';if(d<0.02){h.textContent=t.hintDefault;}else if(v<b){h.textContent=t.hintDown;h.classList.add('down');}else{h.textContent=t.hintUp;h.classList.add('up');}}
+
+function openSlip(label,c){
+  coef=c;
+  var colored=label.replace('↓','<span style="color:#ff8a80;font-weight:800">↓</span>').replace('↑','<span style="color:#9be8b4;font-weight:800">↑</span>');
+  document.getElementById('slip-pick-l').innerHTML=colored+'<small>'+L[lang].slipSub+'</small>';
+  document.getElementById('slip-pick-coef').textContent=c.toFixed(2);
+  document.getElementById('slip-overlay').classList.add('show');
+  recalc();
+}
+function closeSlipBg(e){ if(e.target.id==='slip-overlay') document.getElementById('slip-overlay').classList.remove('show'); }
+function hideSlip(){ document.getElementById('slip-overlay').classList.remove('show'); }
+
+function resetPr(){var pd=document.getElementById('pr-down'),pu=document.getElementById('pr-up');pd.className='preset';pd.querySelector('.p-check')&&pd.querySelector('.p-check').remove();pu.className='preset';pu.querySelector('.p-check')&&pu.querySelector('.p-check').remove();}
+function addChk(el){/* no checkmark on quick preset levels */}
+
+function setConfirmActive(active,v,c){
+  var blk=document.getElementById('conf-blk');
+  var btn=document.getElementById('conf-btn');
+  if(!blk || !btn) return;
+  blk.classList.toggle('disabled', !active);
+  btn.disabled = !active;
+  if(active){
+    document.getElementById('conf-coef').textContent='× '+c.toFixed(2);
+    document.getElementById('conf-val').textContent=v.toFixed(2);
+  }else{
+    document.getElementById('conf-coef').textContent='—';
+    document.getElementById('conf-val').textContent=(v || OC[cur].o).toFixed(2);
+  }
+}
+
+function resetCenter(){hideSlip();var b=OC[cur].o;sv=b;var f=pct(b,b);document.getElementById('slider').value=Math.round(f*1000);pos(f);document.getElementById('sl-val').textContent=b.toFixed(3);setConfirmActive(false,b,1);hint(b,b);ap=null;resetPr();}
+
+function togPreset(dir){var b=OC[cur].o;ap=dir;var v=dir==='down'?dvP(b):uvP(b);var c=cf(v,b);sv=v;pos(pct(v,b));document.getElementById('slider').value=Math.round(pct(v,b)*1000);document.getElementById('sl-val').textContent=v.toFixed(2);setConfirmActive(false,v,c);hint(v,b);resetPr();openSlip('1X2. OddsTouch: '+L[lang].ocl[cur]+(dir==='down'?' ↓ ':' ↑ ')+v.toFixed(2),c);}
+function onSlider(p){hideSlip();var b=OC[cur].o;var v=vp(p/1000,b);sv=v;pos(pct(v,b));document.getElementById('sl-val').textContent=v.toFixed(2);hint(v,b);ap=null;resetPr();var d=Math.abs(v-b);if(d<0.02){setConfirmActive(false,v,1);}else{var c=cf(v,b);setConfirmActive(true,v,c);}}
+function confirmLevel(){var b=OC[cur].o;if(Math.abs(sv-b)<0.02)return;var c=cf(sv,b),dir=sv<b?' ↓ ':' ↑ ';setConfirmActive(false,sv,c);openSlip('1X2. OddsTouch: '+L[lang].ocl[cur]+dir+sv.toFixed(2),c);}
+function refresh(b){var d=dvP(b),u=uvP(b);document.getElementById('pd-val').textContent=d.toFixed(2);document.getElementById('pd-coef').textContent='× '+cf(d,b).toFixed(2);document.getElementById('pu-val').textContent=u.toFixed(2);document.getElementById('pu-coef').textContent='× '+cf(u,b).toFixed(2);document.getElementById('cur-num').textContent=b.toFixed(3);document.getElementById('sl-min').textContent=sMin().toFixed(2);document.getElementById('sl-max').textContent=sMax(b).toFixed(2);document.getElementById('sl-cur').textContent='▼ '+b.toFixed(3);}
+
+function selOc(i){
+  hideSlip();
+  cur=i;
+  for(var j=0;j<3;j++) document.getElementById('oc'+j).classList.remove('sel');
+  document.getElementById('oc'+i).classList.add('sel');
+  refresh(OC[i].o);resetCenter();
+}
+
+function applyLang(){
+  var t=L[lang];
+  document.getElementById('h-title').textContent=t.hTitle;
+  document.getElementById('h-sub').textContent=t.hSub;
+  document.getElementById('t1').textContent=t.t1;
+  document.getElementById('t2').textContent=t.t2;
+  if(document.getElementById('slip-team-left')) document.getElementById('slip-team-left').textContent=t.t1;
+  if(document.getElementById('slip-team-right')) document.getElementById('slip-team-right').textContent=t.t2;
+  document.getElementById('starts').textContent=t.starts;
+  document.getElementById('cur-lbl').textContent=t.curLbl;
+  document.getElementById('ot-title').textContent=t.otTitle;
+  document.getElementById('touch-lbl-txt').textContent=t.touchLbl;
+  document.getElementById('coef-lbl').textContent=t.coefLbl;
+  document.getElementById('slip-add').innerHTML='<span class="add-ic">✚</span> '+t.slipAdd.replace('＋ ','');
+  document.getElementById('slip-oc-lbl').innerHTML=t.ocLbl+'<small>'+t.ocSub+'</small>';
+  document.getElementById('slip-t-bet').textContent=t.tBet;
+  document.getElementById('slip-t-promo').textContent=t.tPromo;
+  document.getElementById('slip-t-base').textContent=t.tBase;
+  document.getElementById('slip-adv').textContent=t.adv;
+  document.getElementById('slip-win-lbl').textContent=t.winLbl;
+  document.getElementById('slip-bet-btn').textContent=t.betBtn;
+  document.getElementById('slip-foot').textContent=t.foot;
+  var catIds=['c-hcap','c-players','c-goals',null,'c-intervals','c-other'];
+  for(var i=0;i<6;i++){ if(catIds[i]) document.getElementById(catIds[i]).textContent=t.cats[i]; }
+  document.getElementById('c-ot-txt').textContent=t.cats[3];
+  if(document.getElementById('hist-balance-lbl')) document.getElementById('hist-balance-lbl').textContent=t.mainAcc;
+  var navIds=['n-pop','n-fav','n-slip','n-hist','n-menu'];
+  for(var i=0;i<5;i++) document.getElementById(navIds[i]).textContent=t.nav[i];
+  if(document.getElementById('history-screen') && document.getElementById('history-screen').classList.contains('show')) renderHistory();
+  document.getElementById('conf-btn').innerHTML=t.confirmBtn+' <span id="conf-val">'+sv.toFixed(2)+'</span> →';
+  var activeConfirm=Math.abs(sv-OC[cur].o)>=0.02 && !ap; setConfirmActive(activeConfirm,sv, activeConfirm?cf(sv,OC[cur].o):1);
+  hint(sv,OC[cur].o);
+  for(var i=0;i<3;i++) document.getElementById('oc'+i).querySelector('.l').textContent=t.ocl[i];
+}
+
+
+
+var placedBet = null;
+var betNo = '№ 92847153';
+var detailStatus = null;
+
+function getSlipLabelPlain(){
+  var el=document.getElementById('slip-pick-l');
+  var clone=el.cloneNode(true);
+  var sm=clone.querySelector('small');
+  if(sm) sm.remove();
+  return clone.textContent.replace(/\s+/g,' ').trim();
+}
+
+function enableHistoryNav(enable){
+  var nh=document.getElementById('nav-history');
+  if(!nh) return;
+  nh.classList.toggle('hist-disabled', !enable);
+  nh.classList.toggle('hist-enabled', !!enable);
+}
+
+function buildBetData(){
+  var label=getSlipLabelPlain() || ('1X2. OddsTouch: '+L[lang].ocl[cur]+' ↑ '+sv.toFixed(2));
+  var odd=parseFloat(document.getElementById('slip-pick-coef').textContent)||1;
+  var st=getStake();
+  var target = sv.toFixed(2);
+  var outcome = L[lang].ocl[cur];
+  var dir = sv<OC[cur].o ? '↓' : '↑';
+  return {num:betNo,label:label,odd:odd,stake:st,win:st*odd,date:'28.06.2026 (14:51)',target:target,outcome:outcome,dir:dir};
+}
+
+function placeBet(){
+  placedBet = buildBetData();
+  enableHistoryNav(true);
+  hideSlip();
+  showHistory();
+}
+
+function showMain(){
+  var hs=document.getElementById('history-screen');
+  var ds=document.getElementById('detail-screen');
+  var sc=document.querySelector('.scroll');
+  if(hs) hs.classList.remove('show');
+  if(ds) ds.classList.remove('show');
+  if(sc) sc.style.display='block';
+  var nh=document.getElementById('nav-history');
+  if(nh) nh.classList.remove('hist-active');
+  var sb=document.getElementById('detail-sellbar');
+  if(sb) sb.classList.remove('show');
+}
+
+function showHistory(){
+  if(!placedBet) return;
+  var sc=document.querySelector('.scroll');
+  var hs=document.getElementById('history-screen');
+  var ds=document.getElementById('detail-screen');
+  if(sc) sc.style.display='none';
+  if(hs) hs.classList.add('show');
+  if(ds) ds.classList.remove('show');
+  var nh=document.getElementById('nav-history');
+  if(nh) nh.classList.add('hist-active');
+  var sb=document.getElementById('detail-sellbar');
+  if(sb) sb.classList.remove('show');
+  renderHistory();
+}
+
+function renderHistory(){
+  if(!placedBet) return;
+  var t=L[lang], b=placedBet;
+  document.getElementById('hist-title').innerHTML=t.histTitle+' <span class="caret">⌄</span>';
+  document.getElementById('hist-balance-lbl').textContent=t.mainAcc;
+  document.getElementById('hist-act-dep').textContent=t.dep;
+  document.getElementById('hist-act-sale').textContent=t.sale;
+  document.getElementById('hist-act-fil').textContent=t.filters;
+  document.getElementById('hist-stat-title').textContent=t.statsTitle;
+  document.getElementById('hist-stat-copy').textContent=(lang==='ru' ? 'Ставок: 4 · 600 ₽' : 'Bets: 4 · 600 ₽');
+
+  var statuses=[
+    {k:'accepted', n:'Accepted', live:true, val:b.win.toFixed(2)+' '+t.cur, line:t.pwin},
+    {k:'lost', n:'Lost', live:true, val:'0 '+t.cur, line:t.win},
+    {k:'paid', n:'Paid out', live:true, val:b.win.toFixed(2)+' '+t.cur, line:t.win},
+    {k:'void', n:'Void', live:true, val:b.stake.toFixed(2)+' '+t.cur, line:t.win}
+  ];
+  var html='';
+  statuses.forEach(function(s){
+    var valCls = s.k==='paid' ? 'win' : (s.k==='lost' ? 'lost' : (s.k==='accepted' ? 'accepted' : 'void'));
+    var thirdLine = s.k==='lost' ? '' : '<div class="hist-row"><span class="k">'+s.line+':</span><span class="v '+valCls+'">'+s.val+'</span></div>';
+    html += '<div class="hist-card" onclick="openBetDetails(\''+s.k+'\')">'
+      + '<div class="hist-top">'
+      +   '<div class="hist-top-left">'
+      +     '<div class="hist-ball">◔</div>'
+      +     '<div class="hist-head-copy">'
+      +       '<div class="hist-num">'+b.date+' · '+b.num+'</div>'
+      +       '<div class="hist-kind">'+t.single+(s.live ? ' <span class="hist-live">LIVE</span>' : '')+'</div>'
+      +     '</div>'
+      +   '</div>'
+      +   '<div class="hist-menu">•••</div>'
+      + '</div>'
+      + '<div class="hist-body">'
+      +   '<div class="hist-row"><span class="k">Odds:</span><span class="v">'+b.odd.toFixed(2)+'</span></div>'
+      +   '<div class="hist-row"><span class="k">'+t.stake+':</span><span class="v">'+b.stake.toFixed(2)+' '+t.cur+'</span></div>'
+      +   thirdLine
+      +   '<div class="hist-row"><span class="k">Status:</span><span class="v '+valCls+'">'+s.n+'</span></div>'
+      + '</div></div>';
+  });
+  document.getElementById('history-list').innerHTML=html;
+}
+
+function resetOddsTouch(){
+  placedBet = null;
+  detailStatus = null;
+  enableHistoryNav(false);
+  showMain();
+  hideSlip();
+  cur = 0;
+  var ocEls=[document.getElementById('oc0'), document.getElementById('oc1'), document.getElementById('oc2')];
+  ocEls.forEach(function(el, idx){ el.className = idx===0 ? 'oc sel' : 'oc'; });
+  refresh(OC[0].o);
+  resetCenter();
+  setStake(150);
+}
+
+
+function statusConfig(k){
+  var b=placedBet, t=L[lang];
+  var common = {
+    accepted:{topStatus:'Accepted', topClass:'accepted', topValueLbl:t.pwin, topValue:b.win.toFixed(2)+' '+t.cur, bottomStatus:'Accepted', bottomClass:'accepted', score:'1 : 0', setscore:'1:0 (1:0,0:0)', live:true, marketMeta:'time elapsed: 86:18', showSell:true, headerBadge:'LIVE'},
+    lost:{topStatus:'Lost', topClass:'lost', topValueLbl:'', topValue:'', bottomStatus:'No Touched', bottomClass:'lost', score:'0 : 2', setscore:'0:2 (0:1,0:1)', live:false, marketMeta:'final score', showSell:false, headerBadge:''},
+    paid:{topStatus:'Paid out', topClass:'paid', topValueLbl:t.win, topValue:b.win.toFixed(2)+' '+t.cur, bottomStatus:"Touched at 80'", bottomClass:'paid', score:'2 : 1', setscore:'2:1 (1:0,1:1)', live:false, marketMeta:"touched at: 80'", showSell:false, headerBadge:''},
+    void:{topStatus:'Void', topClass:'void', topValueLbl:t.win, topValue:b.stake.toFixed(2)+' '+t.cur, bottomStatus:'Void', bottomClass:'void', score:'1 : 1', setscore:'match interrupted', live:false, marketMeta:'settled: void', showSell:false, headerBadge:''}
+  };
+  return common[k];
+}
+
+function openBetDetails(k){
+  if(!placedBet) return;
+  detailStatus = k;
+  var sc=document.querySelector('.scroll');
+  var hs=document.getElementById('history-screen');
+  var ds=document.getElementById('detail-screen');
+  if(sc) sc.style.display='none';
+  if(hs) hs.classList.remove('show');
+  if(ds) ds.classList.add('show');
+  var nh=document.getElementById('nav-history');
+  if(nh) nh.classList.add('hist-active');
+  renderBetDetails(k);
+}
+
+function renderBetDetails(k){
+  if(!placedBet) return;
+  var b=placedBet, t=L[lang], s=statusConfig(k);
+  document.getElementById('detail-title').textContent = (lang==='ru' ? 'Детали ставки' : 'Bet details');
+  var topMeta = b.date + (s.headerBadge ? ' <span class="detail-live">'+s.headerBadge+'</span>' : '');
+  var showThird = s.topValueLbl ? '<div class="detail-row"><span class="k">'+s.topValueLbl+':</span><span class="v '+s.topClass+'">'+s.topValue+'</span></div>' : '';
+  var subMeta = '24.06.2026 (21:00)' + (s.live ? ' <span class="detail-live">LIVE</span>' : '');
+  var bottomMetaLeft = s.live ? 'LIVE' : 'FT';
+  var html = ''
+    + '<div class="detail-card">'
+    +   '<div class="detail-head">'
+    +     '<div class="detail-meta">'+topMeta+'</div>'
+    +     '<div class="detail-title-row"><span class="detail-bet-kind">'+t.single+'</span><span class="detail-bet-num">'+b.num+'</span></div>'
+    +   '</div>'
+    +   '<div class="detail-split"></div>'
+    +   '<div class="detail-info">'
+    +     '<div class="detail-row"><span class="k">Odds:</span><span class="v">'+b.odd.toFixed(2)+'</span></div>'
+    +     '<div class="detail-row"><span class="k">'+t.stake+':</span><span class="v">'+b.stake.toFixed(2)+' '+t.cur+'</span></div>'
+    +     showThird
+    +     '<div class="detail-row"><span class="k">Status:</span><span class="v '+s.topClass+'"><span class="detail-status-inline"><span class="detail-status-dot '+s.topClass+'">'+(s.topClass==='accepted'?'✓':(s.topClass==='lost'?'−':'✓'))+'</span>'+s.topStatus+'</span></span></div>'
+    +   '</div>'
+    +   '<div class="detail-split"></div>'
+    +   '<div class="detail-market">'
+    +     '<div class="detail-league"><span class="ball">◔</span>'+(lang==='ru'?'Футбол. Чемпионат мира 2026':'Football. World Cup 2026')+'</div>'
+    +     '<div class="detail-submeta">'+subMeta+'</div>'
+    +     '<div class="detail-score">'
+    +       '<div class="detail-side"><span>'+t.t1+'</span><span class="f mf-ch"></span></div>'
+    +       '<div class="detail-vs-score">'+s.score+'</div>'
+    +       '<div class="detail-side right"><span>'+t.t2+'</span><span class="f mf-ca"><span class="ml">🍁</span></span></div>'
+    +     '</div>'
+    +     '<div class="detail-setscore">'+s.setscore+'</div>'
+    +     '<div class="detail-pick-row"><span class="detail-pick-title">'+b.label+'</span><span class="detail-pick-odd">'+b.odd.toFixed(2)+'</span></div>'
+    +     '<div class="detail-market-extra"><span>'+bottomMetaLeft+'</span><b>'+s.marketMeta+'</b></div>'
+    +     '<div class="detail-bottom-status"><span class="lbl">Status:</span><span class="st '+s.bottomClass+'">'+s.bottomStatus+'</span></div>'
+    +   '</div>'
+    + '</div>';
+  document.getElementById('detail-wrap').innerHTML = html;
+  var sb=document.getElementById('detail-sellbar');
+  if(sb) sb.classList.toggle('show', !!s.showSell);
+  if(s.showSell){ document.getElementById('detail-sellbtn').textContent = (lang==='ru' ? 'ПРОДАТЬ ЗА 141 ₽' : 'SELL FOR 141 ₽'); }
+}
+
+function setLang(l){hideSlip();lang=l;document.getElementById('btn-en').classList.toggle('active',l==='en');document.getElementById('btn-ru').classList.toggle('active',l==='ru');applyLang();if(document.getElementById('history-screen').classList.contains('show')) renderHistory();if(document.getElementById('detail-screen').classList.contains('show') && detailStatus) renderBetDetails(detailStatus);if(coef){var b=OC[cur].o,dir=sv<b?' ↓ ':' ↑ ';openSlip('1X2. OddsTouch: '+L[lang].ocl[cur]+dir+sv.toFixed(2),coef);}}
+
+
+window.addEventListener('load',function(){applyLang();refresh(2.445);var f=pct(2.445,2.445);document.getElementById('slider').value=Math.round(f*1000);pos(f);setConfirmActive(false,2.445,1);enableHistoryNav(false);});
+</script>
+</body>
+</html>
